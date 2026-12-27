@@ -19,7 +19,7 @@ struct SketchbookApp: App {
         WindowGroup {
             MainTabView()
                 .environmentObject(store)
-                .tint(Theme.primary)
+                .tint(Theme.emberInk)
         }
     }
 }
@@ -42,7 +42,7 @@ struct MainTabView: View {
                 .tabItem { Label("About", systemImage: "info.circle.fill") }
                 .tag(2)
         }
-        .tint(Theme.primary)
+        .tint(Theme.emberInk)
         .preferredColorScheme((AppTheme(rawValue: theme) ?? .light).colorScheme)
     }
 }

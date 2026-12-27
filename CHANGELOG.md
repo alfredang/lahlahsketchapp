@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.16]
+- Warm paper background and dark ink around the canvas, matching the other LahLah apps.
+
 ## [1.15]
 - On iPad, Gallery (now a home icon), Actions, Adjustments, Share and Pages are now in the left panel, with the painting tools, Select and Transform on the right.
 - Everything you open from either panel has the same clear design and text size, and appears beside its panel.

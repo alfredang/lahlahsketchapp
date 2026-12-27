@@ -6,14 +6,14 @@ import UIKit
 enum Theme {
     // LahLah Video palette. Use ink on ember fills and emberInk for text.
     static let primary = Color(hex: "#E8743B")
-    static let onEmber = Color(hex: "#1A1A1E")
-    static let emberInk = dyn(light: "#AD4B1A", dark: "#F7A077")
+    static let onEmber = Color(hex: "#1C1B19")
+    static let emberInk = dyn(light: "#B24A18", dark: "#F2935F")
     static let secondary = emberInk
     static let highlight = Color(hex: "#EE8450")
-    static let background = dyn(light: "#F1F1F3", dark: "#141417")
-    static let surface = dyn(light: "#FFFFFF", dark: "#1F1F23")
-    static let ink = dyn(light: "#1A1A1E", dark: "#F2F2F4")
-    static let mutedInk = dyn(light: "#66666F", dark: "#A3A3AD")
+    static let background = dyn(light: "#F3F1EB", dark: "#1C1B19")
+    static let surface = dyn(light: "#FFFFFF", dark: "#2D2B28")
+    static let ink = dyn(light: "#1C1B19", dark: "#F3F1EB")
+    static let mutedInk = dyn(light: "#6B6961", dark: "#B3AFA5")
     static let cornerRadius: CGFloat = 18
 
     private static func dyn(light: String, dark: String) -> Color {

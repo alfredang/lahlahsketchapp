@@ -233,6 +233,7 @@ struct TutorialsView: View {
                 }
                 .frame(maxWidth: 720)
                 .padding(20)
+                .frame(maxWidth: .infinity)
             }
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Tutorials")

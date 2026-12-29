@@ -27,12 +27,30 @@ final class EditorViewModel: ObservableObject {
     // an old page before setting the new active index.
     private var recoveryTask: Task<Void, Never>?
     private var saving = false
+
+    /// The sketch as it was opened or last saved. Undo brings back older IDs
+    /// and dates, so those always come from here.
+    private var savedDocument: SketchDocument
+    private func stored(_ doc: SketchDocument) -> SketchDocument {
+        var doc = doc
+        doc.id = savedDocument.id
+        doc.title = savedDocument.title
+        return doc
+    }
+    /// Saving an unchanged sketch would look like an edit to the user's other devices.
+    private var hasUnsavedChanges: Bool {
+        guard savedDocument.thumbnailData != nil else { return true }
+        var now = stored(document)
+        now.modifiedAt = savedDocument.modifiedAt
+        now.thumbnailData = savedDocument.thumbnailData
+        return now != savedDocument
+    }
     private func scheduleRecovery() {
         guard !saving, store != nil, recoveryTask == nil else { return }
         recoveryTask = Task { @MainActor [weak self] in
             guard !Task.isCancelled, let self else { return }
             self.recoveryTask = nil
-            self.store?.checkpoint(self.document)
+            self.store?.checkpoint(self.stored(self.document))
         }
     }
     /// Default brush size (nominal slider value, 1...60).
@@ -324,6 +342,7 @@ final class EditorViewModel: ObservableObject {
         // Layer groups: migrate pre-1.12 group labels, keep groups together.
         for i in document.pages.indices { document.pages[i].normalizeGroups() }
         self.document = document
+        self.savedDocument = document
         // Apply saved defaults (Settings).
         let defaults = UserDefaults.standard
         if let raw = defaults.string(forKey: SettingsKey.defaultBrush),
@@ -1369,15 +1388,20 @@ final class EditorViewModel: ObservableObject {
         autosaveTask = nil
         recoveryTask?.cancel()
         recoveryTask = nil
+        guard hasUnsavedChanges else {
+            store.discardCheckpoint(savedDocument.id)
+            return true
+        }
         saving = true
         defer { saving = false }
-        var copy = document
+        var copy = stored(document)
         copy.thumbnailData = LayerCompositor.thumbnail(copy).pngData()
-        guard let saved = store.saveChecked(copy) else {
+        guard let saved = store.saveChecked(copy, base: savedDocument.modifiedAt) else {
             showToast(store.saveWarning ?? "Could not save this sketch.")
             return false
         }
         document = saved
+        savedDocument = saved
         lastSavedAt = saved.modifiedAt
         return true
     }

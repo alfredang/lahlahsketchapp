@@ -111,6 +111,10 @@ struct SettingsView: View {
                         Spacer()
                         Text(store.usingICloud ? "Synced" : "Local").foregroundStyle(Theme.mutedInk)
                     }
+                    if !store.usingICloud {
+                        Text("To see your sketches on all your devices, sign in to iCloud in the Settings app and turn on iCloud Drive for LahLah Sketch.")
+                            .font(.caption).foregroundStyle(Theme.mutedInk)
+                    }
                 }
 
                 Section("About") {

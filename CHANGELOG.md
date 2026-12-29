@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.17]
+- Your sketches now sync between iPhone and iPad through iCloud. Sketches already on each device move to iCloud the first time you open the app, and new changes appear by themselves.
+- If the same sketch is changed on two devices at once, both versions are kept in the Gallery.
+
 ## [1.16]
 - Warm paper background and dark ink around the canvas, matching the other LahLah apps.
 

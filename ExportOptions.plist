@@ -13,7 +13,7 @@
     <key>provisioningProfiles</key>
     <dict>
         <key>com.tertiaryinfotech.sketchbookapp</key>
-        <string>Sketchbook Studio App Store</string>
+        <string>LahLah Sketch App Store iCloud</string>
     </dict>
     <key>destination</key>
     <string>export</string>

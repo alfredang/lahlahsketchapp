@@ -100,6 +100,23 @@ struct SketchDocument: Identifiable, Codable, Equatable {
 
     var fileName: String { "\(id.uuidString).sketch" }
 
+    /// Equal apart from what saving or looking at a sketch changes.
+    func hasSameArtwork(as other: SketchDocument) -> Bool {
+        func bare(_ doc: SketchDocument) -> SketchDocument {
+            var doc = doc
+            doc.id = id
+            doc.title = title
+            doc.createdAt = createdAt
+            doc.modifiedAt = modifiedAt
+            doc.thumbnailData = nil
+            doc.isFavorite = false
+            doc.currentPageIndex = 0
+            for i in doc.pages.indices { doc.pages[i].activeLayerIndex = 0 }
+            return doc
+        }
+        return bare(self) == bare(other)
+    }
+
     // MARK: Codable (with migration from the old single-page format)
 
     enum CodingKeys: String, CodingKey {

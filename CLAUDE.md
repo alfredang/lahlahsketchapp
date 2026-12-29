@@ -291,6 +291,19 @@ RealityKit). Live on the App Store (bundle `com.tertiaryinfotech.sketchbookapp`,
   is pixels inside `ShapeFactory.path(for:)` with the outline kept as a vector stroke
   (`fillShapeWithGradient`), and the Fill tool's gradient tap inside a placed shape fills
   the shape's exact outline. The preview uses the same axis (`gradientAxis`).
+- **iCloud sync** (1.17): versions 1.0 to 1.16 shipped WITHOUT iCloud (`CODE_SIGN_ENTITLEMENTS` was
+  removed for 1.0), so each device kept its own sketches. The entitlement is now set in
+  `project.yml`; never release with an entitlements override or a profile without iCloud, or the
+  Gallery looks empty (the sketches are in the container). After every archive check
+  `codesign -d --entitlements - <app>` lists `ubiquity-container-identifiers`.
+  `SketchFiles` does the file work off the main actor (coordinated reads / writes, scan by
+  mtime + size, conflict versions → copies, `adopt` moves local sketches in and never overwrites);
+  `DocumentStore` holds the state and rescans on `NSMetadataQuery` updates. Rules: opening and
+  closing a sketch must not save it (`hasUnsavedChanges`), or it looks like an edit to the other
+  device; pass `base:` to `saveChecked`, never `document.modifiedAt` (undo brings back an older
+  date); a stale edit becomes a NEW sketch, so two open editors can't keep overwriting each other.
+  `SketchSyncTests` covers the logic on plain folders; real transfer needs two devices signed in
+  to the same iCloud account (the simulator falls back to local storage).
 - After adding new Swift files, re-run `xcodegen generate` (sources are globbed at
   generation time).
 

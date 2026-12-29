@@ -59,7 +59,7 @@ A natural drawing studio for **iPad & iPhone** — sketch with pressure-sensitiv
 | 🖼️ **Learn by tracing** | Import a photo as an adjustable-opacity reference overlay |
 | ⭐ **Favorites** | Star sketches; favorites sort to the top |
 | ⚙️ **Settings** | Light / Dark / System theme, tool & new-sketch defaults |
-| ☁️ **iCloud storage** | Sketches saved to your personal iCloud Documents container (local fallback) |
+| ☁️ **iCloud sync** | From 1.17, sketches sync between your iPhone and iPad through your own iCloud. Changes appear by themselves; pull down in the Gallery to check now. Sketches made in earlier versions move to iCloud on first launch. If two devices change the same sketch at once, both versions are kept. Without iCloud, sketches stay on the device |
 | 🪄 **Sketch → AR** | Place your flattened artwork onto a real surface with RealityKit |
 
 ## Tech Stack
@@ -81,7 +81,8 @@ Sketchbook/
 ├── Theme/          Brand tokens (Theme.swift), color-hex helpers
 ├── Models/         SketchDocument (multi-page), Page, Layer, BrushType (+Dynamics),
 │                   BrushSettings, PenFeel, CanvasSpec (canvas sizes + limits), Template
-├── Store/          DocumentStore — iCloud + local persistence
+├── Store/          DocumentStore (state, iCloud updates), SketchFiles (coordinated file access,
+│                   conflicts, move to iCloud), SketchRecovery (local checkpoints)
 ├── Drawing/        CanvasView (PencilKit), LiveStroke, BrushDynamics, StrokeProcessing,
 │                   StrokeEffects, StampEngine, SmudgeEngine + SmudgeInput, ShapeRecognizer,
 │                   SelectionEngine, SymmetryEngine, FloodFill, FilterEngine, AdjustmentEngine,
@@ -138,6 +139,8 @@ xcodebuild -project Sketchbook.xcodeproj -scheme Sketchbook \
 
 > iCloud and AR require running on a real device with a signing team. In the Simulator the app
 > automatically falls back to local on-device storage, and AR shows a camera-preview placement.
+> The provisioning profile must include the iCloud container `iCloud.com.tertiaryinfotech.sketchbookapp`;
+> to build with your own team, change the bundle ID and the container ID to your own.
 
 ## Roadmap
 

@@ -10,8 +10,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.16"
-    CURRENT_PROJECT_VERSION: "44"
+    MARKETING_VERSION: "1.17"
+    CURRENT_PROJECT_VERSION: "45"
     DEVELOPMENT_TEAM: "GU9WTSTX9M"
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
@@ -30,6 +30,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tertiaryinfotech.sketchbookapp
         INFOPLIST_FILE: Sketchbook/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sketchbook/App/Sketchbook.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

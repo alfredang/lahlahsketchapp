@@ -13,6 +13,8 @@ final class SketchRecovery: @unchecked Sendable {
     struct Report {
         var copies: [SketchDocument] = []
         var failures = 0
+        /// A checkpoint's original is still downloading from iCloud.
+        var waiting = false
     }
 
     private let folder: URL
@@ -101,8 +103,12 @@ final class SketchRecovery: @unchecked Sendable {
 
     /// Called once at launch, before accepting editor changes. Never write
     /// back to the original URL, even when iCloud hasn't downloaded it yet.
+    /// Checkpoints of the sketches in `pending` (file names) are left for a
+    /// later call, which can compare them with the downloaded original. By then
+    /// a sketch may be open, so the app skips this session's own checkpoints.
     @MainActor
-    func restore(into directory: URL, originals: [SketchDocument]) -> Report {
+    func restore(into directory: URL, originals: [SketchDocument], waitingFor pending: Set<String> = [],
+                 skippingThisSession: Bool = false) -> Report {
         var report = Report()
         let fm = FileManager.default
         guard fm.fileExists(atPath: folder.path) else { return report }
@@ -112,9 +118,14 @@ final class SketchRecovery: @unchecked Sendable {
         catch { report.failures += 1; return report }
 
         for url in files where url.pathExtension == "recovery" {
+            if skippingThisSession, url.lastPathComponent.contains(sessionID.uuidString) { continue }
             do {
                 let record = try JSONDecoder().decode(Checkpoint.self, from: Data(contentsOf: url))
                 var doc = record.document
+                if pending.contains(doc.fileName) {
+                    report.waiting = true
+                    continue
+                }
                 guard url.lastPathComponent.hasPrefix(doc.id.uuidString + "-"), record.copyID != doc.id,
                       doc.canvasWidth > 0, doc.canvasHeight > 0,
                       doc.canvasWidth <= 8192, doc.canvasHeight <= 8192,

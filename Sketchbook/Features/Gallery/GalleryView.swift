@@ -3,6 +3,7 @@ import SwiftUI
 struct GalleryView: View {
     @State private var deletion: DeletionPrompt?
     @EnvironmentObject private var store: DocumentStore
+    @Environment(\.scenePhase) private var scenePhase
     @State private var newSketch: SketchDocument?
     @State private var openSketch: SketchDocument?
     @State private var showingNewSheet = false
@@ -37,8 +38,17 @@ struct GalleryView: View {
                     .padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
                     .padding(.horizontal)
                 }
+                if store.downloading > 0 {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Getting \(store.downloading) sketch\(store.downloading == 1 ? "" : "es") from iCloud…")
+                    }
+                    .font(.subheadline).foregroundStyle(Theme.mutedInk)
+                    .padding(.top)
+                    .accessibilityElement(children: .combine)
+                }
                 if store.documents.isEmpty {
-                    emptyState
+                    if store.downloading == 0 { emptyState }
                 } else {
                     LazyVGrid(columns: columns, spacing: 20) {
                         ForEach(sortedDocuments) { doc in
@@ -53,7 +63,9 @@ struct GalleryView: View {
                                     Button { store.duplicate(doc) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
                                     Button(role: .destructive) {
                                         deletion = DeletionPrompt("Delete sketch “\(doc.title)”?",
-                                                                  message: "All pages and layers will be permanently deleted.") {
+                                                                  message: store.usingICloud
+                                                                    ? "All pages and layers will be permanently deleted from all your devices."
+                                                                    : "All pages and layers will be permanently deleted.") {
                                             store.delete(doc)
                                         }
                                     } label: { Label("Delete", systemImage: "trash") }
@@ -63,6 +75,7 @@ struct GalleryView: View {
                     .padding(20)
                 }
             }
+            .refreshable { await store.reload() }
             .background(Theme.background.ignoresSafeArea())
             .confirmDeletion($deletion)
             .navigationTitle("LahLah Sketch")
@@ -91,6 +104,9 @@ struct GalleryView: View {
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView().environmentObject(store)
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { store.refresh() }
             }
             .task {
                 await store.reload()

@@ -1,6 +1,7 @@
 # Xcode / Swift
 DerivedData/
 build/
+!windows/build/
 *.xcuserstate
 *.xcuserdatad
 xcuserdata/
@@ -30,6 +31,7 @@ Carthage/Build/
 *.p8
 *.p12
 *.mobileprovision
+*.provisionprofile
 *.cer
 fastlane/report.xml
 fastlane/Preview.html
@@ -51,3 +53,6 @@ scratchpad_shots/
 
 # Source material the project was derived from — not ours to republish.
 **/reference/
+
+# Built apps: they go on the GitHub release (scripts/build-mac.sh, .github/workflows)
+release/

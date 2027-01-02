@@ -4,6 +4,15 @@ Tracking known issues and planned work. Items are ordered by priority. Tackle th
 **P0 multi-page data-loss bug** first, ideally in the **1.3** update (after 1.2 is
 approved on the App Store).
 
+## Link with a computer, Mac and Windows (1.18)
+
+- **Bluetooth on real devices.** The Bluetooth code is tested over an in-memory pipe and the Wi-Fi link between real apps.
+  Try iPad ↔ Mac and iPad ↔ Windows over the radio (Wi-Fi off), note the speed for a large sketch.
+- **Windows code signing.** The installer is unsigned, so SmartScreen warns. Needs a certificate (or Azure Trusted Signing).
+- **Windows ↔ iPad travels as pixels** (PencilKit ink only exists on Apple devices): a layer changed on the PC becomes an image
+  on the iPad, and a change from the other side clears Undo for that layer.
+- **Android** has no link yet. `docs/LINK-PROTOCOL.md` has what it needs (the guest role).
+
 ## P0 — Known bugs
 
 ### Multi-page: page content is lost when navigating between pages

@@ -353,13 +353,13 @@ final class EditorViewModel: ObservableObject {
         // two-finger tap undoes — the notepad/GoodNotes model), ON on iPhone
         // (no Apple Pencil support, so fingers must draw). Toggle any time via
         // ••• → Finger Drawing or Settings.
-        let fingerDefault = UIDevice.current.userInterfaceIdiom != .pad
+        let fingerDefault = Platform.drawsWithoutPencil
         // bool(forKey:) (not `as? Bool`) so the "-fingerDrawing YES" launch
         // argument used by the UI tests coerces correctly.
         let fingerDrawing = defaults.object(forKey: SettingsKey.fingerDrawing) != nil
             ? defaults.bool(forKey: SettingsKey.fingerDrawing)
             : fingerDefault
-        self.pencilOnly = !fingerDrawing
+        self.pencilOnly = !fingerDrawing && !Platform.isMac   // a mouse always draws
         if let e = defaults.object(forKey: SettingsKey.defaultEraseSize) as? Double, e > 0 {
             self.eraseWidth = CGFloat(e)
         }
@@ -619,7 +619,8 @@ final class EditorViewModel: ObservableObject {
         let factor = solid ? 1 : brush.broadScale(activeBrushSize, settings: settings, canvasSize: document.canvasSize)
         return BrushStudioEngine.pipeline(brush: brush, settings: settings, tool: tool, factor: factor,
                                           solid: solid, erasing: isBrushErasing, snap: shapeSnapEnabled,
-                                          autoRound: autoRoundEnabled && toolMode == .draw, guide: assist)
+                                          autoRound: autoRoundEnabled && toolMode == .draw, guide: assist,
+                                          tablet: MacPen.shared.active)
     }
 
     // MARK: - Vector shapes
@@ -1384,6 +1385,7 @@ final class EditorViewModel: ObservableObject {
     @discardableResult
     func save() -> Bool {
         guard let store else { return false }
+        if followsLink { return true }
         autosaveTask?.cancel()
         autosaveTask = nil
         recoveryTask?.cancel()
@@ -1396,7 +1398,7 @@ final class EditorViewModel: ObservableObject {
         defer { saving = false }
         var copy = stored(document)
         copy.thumbnailData = LayerCompositor.thumbnail(copy).pngData()
-        guard let saved = store.saveChecked(copy, base: savedDocument.modifiedAt) else {
+        guard let saved = store.saveChecked(copy, base: savedDocument.modifiedAt, baseVersion: savedDocument) else {
             showToast(store.saveWarning ?? "Could not save this sketch.")
             return false
         }
@@ -1404,6 +1406,72 @@ final class EditorViewModel: ObservableObject {
         savedDocument = saved
         lastSavedAt = saved.modifiedAt
         return true
+    }
+
+    // MARK: - Link (a sketch open on two devices, see LinkSession)
+
+    /// The other device saves this sketch to the iCloud both use.
+    var followsLink = false
+    var sketchID: UUID { savedDocument.id }
+    var linkDocument: SketchDocument { stored(document) }
+
+    /// A change the other side made: in the sketch and in every undo state, so
+    /// Undo never takes it away.
+    func changeFromLink(layer: UUID? = nil, _ edit: (inout SketchDocument) -> Void) {
+        var doc = stored(document)
+        edit(&doc)
+        if doc.title != savedDocument.title {
+            savedDocument.title = doc.title
+            savedDocument.thumbnailData = nil   // to be saved
+        }
+        undoStack = undoStack.map { var d = $0; edit(&d); return d }
+        redoStack = redoStack.map { var d = $0; edit(&d); return d }
+        for i in doc.pages.indices where doc.pages[i].groups != nil { doc.pages[i].normalizeGroups() }
+        document = doc
+        // Steps that no longer change anything.
+        while let last = undoStack.last, last.hasSameArtwork(as: document) { undoStack.removeLast() }
+        while let last = redoStack.last, last.hasSameArtwork(as: document) { redoStack.removeLast() }
+        refreshAfterLink(layer)
+        scheduleAutosave()
+    }
+
+    func replaceFromLink(_ doc: SketchDocument) {
+        undoStack = []
+        redoStack = []
+        savedDocument.title = doc.title
+        savedDocument.thumbnailData = nil
+        document = stored(doc)
+        refreshAfterLink(nil)
+        scheduleAutosave()
+    }
+
+    func goToPageFromLink(id: UUID?) {
+        guard let i = document.pages.firstIndex(where: { $0.id == id }), i != document.currentPageIndex else { return }
+        goToPage(i)
+    }
+
+    private func refreshAfterLink(_ layer: UUID?) {
+        invalidateLayerImage(layer)
+        eraseBackdropCache = nil
+        templateCache = nil
+        pageThumbCache.removeAll()
+        if let layer { layerThumbCache.removeValue(forKey: layer) } else { layerThumbCache.removeAll() }
+    }
+
+    /// The link ended. What both sides had is saved by the other one; only
+    /// what was drawn since is an edit here.
+    func endFollowing(agreed: SketchDocument?) {
+        guard followsLink else { return }
+        followsLink = false
+        guard let agreed, agreed.id == savedDocument.id,
+              let known = store?.documents.first(where: { $0.id == agreed.id }) else { save(); return }
+        savedDocument = agreed
+        savedDocument.modifiedAt = known.modifiedAt
+        savedDocument.thumbnailData = known.thumbnailData
+        document.modifiedAt = known.modifiedAt
+        if document.hasSameDrawing(as: agreed) { savedDocument = stored(document) }
+        if savedDocument.thumbnailData == nil { savedDocument.thumbnailData = Data() }
+        scheduleAutosave()
     }
 
     /// Flattened export used by AR / share (excludes tracing references).

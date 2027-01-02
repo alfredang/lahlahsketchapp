@@ -68,8 +68,12 @@
     <array>
         <string>instagram</string>
     </array>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Connect this iPad or iPhone with LahLah Sketch on your computer, so both show the same sketch and you can draw on either one.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Connect directly with LahLah Sketch on your computer or iPad on the same Wi-Fi, so both show the same sketch.</string>
     <key>NSCameraUsageDescription</key>
-    <string>Take a photo to add to a sketch, scan the QR code on a Mac or PC to show your drawing on that screen, and place your finished sketch into the real world as an AR effect.</string>
+    <string>Take a photo to add to a sketch, scan the QR code on a Mac or PC to draw on both at once, and place your finished sketch into the real world as an AR effect.</string>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>

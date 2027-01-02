@@ -103,7 +103,7 @@ struct EditorView: View {
         .ignoresSafeArea(.container, edges: isRegular ? .bottom : [])
         .background(Theme.background.ignoresSafeArea())
         .overlay { colorDropMarker }
-        .background { EditorKeyCommands(run: performShortcut) }
+        .background { EditorKeyCommands(run: performShortcut, zoom: { $0.map(canvasHandle.zoom(by:)) ?? canvasHandle.resetZoom() }) }
         .overlay {
             if showQuickMenu {
                 DrawingQuickMenu(actions: PencilTapAction.menu(quickSlots), run: performShortcut,
@@ -126,15 +126,11 @@ struct EditorView: View {
             ColorPanelSheet(vm: vm).presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showCast) {
-            NavigationStack {
-                CastConnectView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showCast = false }
-                        }
-                    }
-            }
-            .presentationDetents([.large])
+            LinkSheet()
+        }
+        .onReceive(LinkSession.shared.$opening) { next in
+            // The other device opened another sketch: this one closes first.
+            if let next, next.id != vm.sketchID { showCast = false; vm.save(); dismiss() }
         }
         .sheet(isPresented: $showPenFeel) {
             NavigationStack {
@@ -164,6 +160,8 @@ struct EditorView: View {
         .onAppear {
             vm.attach(store: store)
             CastSession.shared.attach(vm)
+            LinkSession.shared.attach(vm, store: store)
+            MacWindow.setEditing(true)
             vm.prepareTutorialStep()
             // Default to a landscape-locked canvas on iPad; unlock or re-lock
             // any time via ••• → Orientation. (Disabled under UI tests, where
@@ -173,7 +171,8 @@ struct EditorView: View {
                 orientation.lock(to: .landscape)
             }
         }
-        .onDisappear { vm.save(); orientation.unlock(); CastSession.shared.detach(vm) }
+        .onDisappear { vm.save(); orientation.unlock(); CastSession.shared.detach(vm); LinkSession.shared.detach(vm); MacWindow.setEditing(false) }
+        .onReceive(MacPen.shared.$active.removeDuplicates().dropFirst()) { _ in vm.objectWillChange.send() }
         .onChange(of: store.saveWarning) { _, warning in
             if let warning { vm.showToast(warning) }
         }
@@ -469,7 +468,12 @@ struct EditorView: View {
                             Image(systemName: "arrow.down.right.and.arrow.up.left")
                                 .frame(width: 44, height: 44).background(.thinMaterial, in: Circle())
                         }.accessibilityLabel("Show drawing tools").padding(8)
-                    } else { CastChip { showCast = true } }
+                    } else {
+                        VStack(alignment: .trailing, spacing: 0) {
+                            LinkChip { showCast = true }
+                            CastChip { showCast = true }
+                        }
+                    }
                 }
                 .overlay(alignment: .topLeading) {
                     if isRegular && !pagesPanelCollapsed && !canvasOnly {
@@ -1353,11 +1357,13 @@ struct EditorView: View {
                 }
             }
             ActionGroup {
-                ActionRow("Cast to Screen", "rectangle.on.rectangle") {
+                ActionRow(Platform.isMac ? "Connect an iPad" : "Connect to a Computer", "qrcode") {
                     performAction { vm.commitSelection(); showCast = true }
                 }
-                Divider()
-                ActionRow("View in AR", "arkit") { performAction { arImage = vm.exportedImage() } }
+                if Platform.supportsAR {
+                    Divider()
+                    ActionRow("View in AR", "arkit") { performAction { arImage = vm.exportedImage() } }
+                }
             }
         case .video:
             ActionGroup {
@@ -1370,9 +1376,10 @@ struct EditorView: View {
         case .prefs: preferenceActions
         case .help:
             ActionGroup {
-                ForEach(["Undo with a two-finger tap. Redo with a three-finger tap.",
+                ForEach([Platform.isMac ? "Undo with ⌘Z. Redo with ⇧⌘Z." : "Undo with a two-finger tap. Redo with a three-finger tap.",
                          "Double-tap the canvas with one finger to undo.",
-                         "Pinch to zoom. Choose Canvas → Fit to Canvas to see the whole page.",
+                         Platform.isMac ? "Zoom with ⌘+ and ⌘−, or pinch on the trackpad. ⌘0 shows the whole page."
+                            : "Pinch to zoom. Choose Canvas → Fit to Canvas to see the whole page.",
                          "Draw a loop and lift to smooth it. Hold an oval and touch with another finger to make a circle.",
                          "Open Tutorials beside Sketches to start a guided drawing."], id: \.self) { tip in
                     Text(tip).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
@@ -1442,10 +1449,18 @@ struct EditorView: View {
                 ActionRow("Fit to Canvas", "arrow.up.left.and.arrow.down.right") {
                     performAction { canvasHandle.resetZoom() }
                 }
+                if Platform.isMac {
+                    Divider()
+                    ActionRow("Zoom In  ⌘+", "plus.magnifyingglass") { canvasHandle.zoom(by: 1.5) }
+                    Divider()
+                    ActionRow("Zoom Out  ⌘−", "minus.magnifyingglass") { canvasHandle.zoom(by: 1 / 1.5) }
+                }
                 Divider()
                 guidesMenuContent
-                Divider()
-                orientationMenuContent
+                if !Platform.isMac {
+                    Divider()
+                    orientationMenuContent
+                }
                 Divider()
                 ActionRow("Floating Reference", "rectangle.on.rectangle") {
                     performAction { photoTarget = .floating; showPhotoPicker = true }
@@ -1708,6 +1723,9 @@ struct EditorView: View {
                     if let step = vm.tutorialStep, vm.document.tutorial?.showsGuide != false {
                         Deferred { TutorialGuideView(step: step, size: disp) }
                     }
+                    LinkLiveOverlay(page: vm.document.pages.indices.contains(vm.document.currentPageIndex)
+                                        ? vm.document.pages[vm.document.currentPageIndex].id : nil,
+                                    paper: Color(hex: vm.document.backgroundHex), canvas: cs, size: disp)
                 }
                 .scaleEffect(zf, anchor: .topLeading)
                 .offset(x: -off.x, y: -off.y)

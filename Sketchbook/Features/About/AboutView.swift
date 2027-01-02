@@ -16,9 +16,12 @@ struct AboutView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("LahLah Sketch").font(.title3.bold()).foregroundStyle(Theme.ink)
-                    Text("A natural drawing studio for iPad. Sketch with pressure-sensitive brushes and Apple Pencil, work in layers, trace reference photos, use symmetry and rulers, fill with color, apply filter effects, and bring your art into the real world with AR. Everything syncs to your personal iCloud.")
+                    Text(Platform.isMac
+                         ? "A natural drawing studio for the Mac, with everything the iPad app has except AR. Draw with the mouse, trackpad or a pen tablet, work in layers, trace reference photos, use symmetry and rulers, fill with color and apply filter effects. Connect an iPad to draw on both at once."
+                         : "A natural drawing studio for iPad. Sketch with pressure-sensitive brushes and Apple Pencil, work in layers, trace reference photos, use symmetry and rulers, fill with color, apply filter effects, and bring your art into the real world with AR. Connect a Mac or PC to draw on both at once. Everything syncs to your personal iCloud.")
                         .foregroundStyle(Theme.mutedInk)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .appCard()
 
                 Text("DEVELOPER").font(.caption.weight(.semibold)).foregroundStyle(Theme.mutedInk)
@@ -40,12 +43,16 @@ struct AboutView: View {
                 }
                 .appCard()
 
-                HStack {
-                    Text("Version").foregroundStyle(Theme.ink)
-                    Spacer()
-                    Text(versionString).foregroundStyle(Theme.mutedInk)
+                if Platform.isMac {
+                    VStack(alignment: .leading, spacing: 14) { MacUpdateRows() }.appCard()
+                } else {
+                    HStack {
+                        Text("Version").foregroundStyle(Theme.ink)
+                        Spacer()
+                        Text(versionString).foregroundStyle(Theme.mutedInk)
+                    }
+                    .appCard()
                 }
-                .appCard()
             }
             .padding(22)
         }

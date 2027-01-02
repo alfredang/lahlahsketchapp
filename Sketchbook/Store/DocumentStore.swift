@@ -235,13 +235,16 @@ final class DocumentStore: ObservableObject {
     }
 
     /// Only publish a new modification date after the sketch is on disk.
+    /// - Parameter baseVersion: that version itself: a newer date on the same drawing is no edit.
     /// - Parameter base: `modifiedAt` of the version the edits started from. If
     ///   another device has saved a newer one since, this version becomes a
     ///   sketch of its own (new ID), so neither overwrites the other.
-    func saveChecked(_ document: SketchDocument, base: Date? = nil) -> SketchDocument? {
+    func saveChecked(_ document: SketchDocument, base: Date? = nil,
+                     baseVersion: SketchDocument? = nil) -> SketchDocument? {
         let files = currentFiles()
         var doc = document
-        if let base, let other = latest(document, in: files), other.modifiedAt != base {
+        if let base, let other = latest(document, in: files), other.modifiedAt != base,
+           baseVersion.map({ other.hasSameDrawing(as: $0) }) != true {
             doc.id = UUID()
             doc.title += " (\(UIDevice.current.model) version)"
         }
@@ -273,6 +276,29 @@ final class DocumentStore: ObservableObject {
         }
         documents.sort { $0.modifiedAt > $1.modifiedAt }
         return doc
+    }
+
+    /// Store a sketch received over the link as it is, with its own date.
+    func put(_ document: SketchDocument) {
+        let files = currentFiles()
+        guard (try? files.write(document)) != nil else {
+            warn("The shared sketch could not be saved yet. Check the available storage.", for: document.id)
+            return
+        }
+        writes += 1
+        stamps[document.fileName] = files.stamp(document.fileName)
+        if let i = documents.firstIndex(where: { $0.id == document.id }) { documents[i] = document }
+        else { documents.insert(document, at: 0) }
+        documents.sort { $0.modifiedAt > $1.modifiedAt }
+    }
+
+    /// This device's version of a sketch that another one is about to replace.
+    func keepCopy(of document: SketchDocument) {
+        var copy = document
+        copy.id = UUID()
+        copy.title += " (\(UIDevice.current.model) version)"
+        put(copy)
+        noteOtherVersion(document.title)
     }
 
     /// The stored version of a sketch, including one that iCloud delivered

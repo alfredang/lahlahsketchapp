@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.18]
+- LahLah Sketch is now a full drawing app on the Mac, with the same features and iCloud sketches as the iPad (except AR). Draw with the mouse or a pen tablet.
+- Connect to a Computer: scan the QR code on a Mac and draw on the same sketch on both, over Bluetooth or Wi-Fi. Nothing goes through a server.
+- The Mac app shows its version and updates itself.
+
 ## [1.17]
 - Your sketches now sync between iPhone and iPad through iCloud. Sketches already on each device move to iCloud the first time you open the app, and new changes appear by themselves.
 - If the same sketch is changed on two devices at once, both versions are kept in the Gallery.

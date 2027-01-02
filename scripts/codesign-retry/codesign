@@ -1,0 +1,11 @@
+#!/bin/bash
+# codesign, tried again when Apple's timestamp server does not answer (one slow answer in the hundreds of
+# files of an Electron app would otherwise stop the whole build). Put first on PATH by build-mac.sh.
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+for wait in 2 5 10 20 40 60 0; do
+  /usr/bin/codesign "$@" 2>"$err"
+  code=$?
+  if [ $code -eq 0 ] || ! grep -qiE "timestamp" "$err" || [ $wait -eq 0 ]; then cat "$err" >&2; exit $code; fi
+  sleep $wait
+done

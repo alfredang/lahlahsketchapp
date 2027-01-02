@@ -307,6 +307,27 @@ RealityKit). Live on the App Store (bundle `com.tertiaryinfotech.sketchbookapp`,
 - After adding new Swift files, re-run `xcodegen generate` (sources are globbed at
   generation time).
 
+- **Mac app** (1.18): the SAME target built with Mac Catalyst, so the Mac always has the iPad's features. Never fork a view
+  for the Mac; hide what the hardware lacks with `Platform.isMac` (AR, orientation lock). The mouse is `.indirectPointer`:
+  any new touch filter (`allowedTouchTypes`, capture recognizers) must include it or the Mac can't draw. Pen tablet pressure
+  comes from `MacPen` (NSEvent), not from `UITouch.force`, and is passed into the stroke pipeline as `tablet:`. Build for a check:
+  `xcodebuild … -destination 'platform=macOS,variant=Mac Catalyst'` with ad-hoc signing (no iCloud). DEBUG env `MAC_DRAW`,
+  `MAC_PEN`, `SKETCH_TAB`, `LINK_SHEET` drive it in the background without the real pointer.
+- **Mac release** (1.18): `scripts/build-mac.sh` (Developer ID, notarized). iCloud needs the embedded profile
+  `~/.config/tertiary/mac-profiles/lahlah-sketch-mac.provisionprofile` (ASC `MAC_CATALYST_APP_DIRECT`) and
+  `SketchbookMacRelease.entitlements`; ad-hoc builds use `SketchbookMac.entitlements`, because macOS kills an app that
+  claims iCloud without a profile. `MacUpdater` reads `latest-mac.json` from the LATEST GitHub release: mark a release latest
+  only when all five files are on it (README, "Mac and Windows builds"), and the build number must go up.
+- **Windows app** (in development; not in the repo until it is released): `windows/` (Electron, no framework). Its data comes from the iPad app:
+  `windows/src/data/library.json` is written by `LibraryExport.swift` (DEBUG), so export again after changing brushes, palettes,
+  gradients, templates, tutorials or canvas sizes. A feature added on the iPad has to be added there by hand.
+- **Link** (1.18): `docs/LINK-PROTOCOL.md` is the contract between `Features/Link` and `windows/src/link`; change both together and
+  the spec with them. The computer is always the host (QR, WebSocket server, BLE central), the iPad the guest (BLE
+  peripheral: iOS can't see a computer as one). Two Apple devices exchange ink and `Layer` JSON, Windows gets pixels.
+  Received changes go through `EditorViewModel.changeFromLink` so they never enter Undo and never echo. Tests: `LinkTests`
+  (two sessions in one process, one test over in-memory Bluetooth pipes), `windows/test/link`. For two real apps on one Mac use
+  the DEBUG env `LINK_HOST_FILE` / `LINK_JOIN` / `LINK_NO_BLUETOOTH`.
+
 ## Follow-ups / future work
 
 See **[ROADMAP.md](ROADMAP.md)** for the tracked backlog. **1.9** (build 24) adds gradients,

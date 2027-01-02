@@ -8,6 +8,8 @@ struct GalleryView: View {
     @State private var openSketch: SketchDocument?
     @State private var showingNewSheet = false
     @State private var showingSettings = false
+    @State private var showingLink = false
+    @ObservedObject private var link = LinkSession.shared
     let showTutorials: () -> Void
 
     private let columns = [GridItem(.adaptive(minimum: 200), spacing: 20)]
@@ -77,6 +79,7 @@ struct GalleryView: View {
             }
             .refreshable { await store.reload() }
             .background(Theme.background.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom) { if Platform.isMac { MacUpdateBanner() } }
             .confirmDeletion($deletion)
             .navigationTitle("LahLah Sketch")
             .navigationBarTitleDisplayMode(.inline)
@@ -86,6 +89,13 @@ struct GalleryView: View {
                         Image(systemName: "gearshape")
                     }
                     .accessibilityLabel("Settings")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingLink = true } label: {
+                        Label(Platform.isMac ? "Connect an iPad" : "Connect to a Computer", systemImage: "qrcode")
+                            .foregroundStyle(link.isLinked ? .green : Theme.emberInk)
+                    }
+                    .accessibilityIdentifier("linkButton")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingNewSheet = true } label: { Label("New", systemImage: "plus") }
@@ -102,6 +112,18 @@ struct GalleryView: View {
                 EditorView(document: doc)
                     .environmentObject(store)
             }
+            .sheet(isPresented: $showingLink) { LinkSheet() }
+            .onAppear { link.store = store }
+            .onReceive(link.$present) { doc in
+                guard let doc else { return }
+                // A sheet or the last editor may still be closing.
+                let wait = showingLink || showingSettings || showingNewSheet || openSketch != nil ? 0.8 : 0.3
+                (showingLink, showingSettings, showingNewSheet, openSketch) = (false, false, false, nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+                    link.present = nil
+                    openSketch = doc
+                }
+            }
             .sheet(isPresented: $showingSettings) {
                 SettingsView().environmentObject(store)
             }
@@ -110,6 +132,10 @@ struct GalleryView: View {
             }
             .task {
                 await store.reload()
+                #if DEBUG
+                link.runLaunchOptions()
+                if ProcessInfo.processInfo.environment["LINK_SHEET"] == "1" { showingLink = true }
+                #endif
                 if ProcessInfo.processInfo.environment["SKETCH_OPEN"] == "1" {
                     openSketch = store.documents.first
                 }

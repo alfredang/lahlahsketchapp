@@ -45,6 +45,8 @@ final class SmudgeRecognizer: UIGestureRecognizer {
         let pressure: CGFloat
         if touch.type == .pencil, touch.maximumPossibleForce > 0 {
             pressure = min(max(touch.force / touch.maximumPossibleForce * 1.6, 0.05), 1)
+        } else if let pen = MacPen.shared.pressure {
+            pressure = max(pen, 0.05)
         } else {
             pressure = 0.8
         }

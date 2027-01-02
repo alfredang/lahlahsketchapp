@@ -59,8 +59,14 @@ extension PencilTapAction {
 
 struct EditorKeyCommands: View {
     let run: (PencilTapAction) -> Void
+    /// A factor, or nil to fit the page.
+    let zoom: (CGFloat?) -> Void
     var body: some View {
         ZStack {
+            Button("Zoom In") { zoom(1.5) }.keyboardShortcut("+")
+            Button("Zoom in") { zoom(1.5) }.keyboardShortcut("=")
+            Button("Zoom Out") { zoom(1 / 1.5) }.keyboardShortcut("-")
+            Button("Zoom to Fit") { zoom(nil) }.keyboardShortcut("0")
             ForEach(PencilTapAction.allCases) { action in
                 if let shortcut = action.shortcut {
                     // `accessibilityHidden` doesn't hide a shortcut button, so it must not

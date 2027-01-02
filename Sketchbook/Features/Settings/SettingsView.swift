@@ -35,7 +35,7 @@ struct SettingsView: View {
     // Default OFF on iPad (Pencil draws, fingers pan/zoom/undo); ON on iPhone
     // (no Apple Pencil support). Mirrors EditorViewModel.init.
     @AppStorage(SettingsKey.fingerDrawing) private var fingerDrawing =
-        UIDevice.current.userInterfaceIdiom != .pad
+        Platform.drawsWithoutPencil
     @AppStorage(SettingsKey.haptics) private var haptics = true
     @AppStorage(SettingsKey.defaultTemplate) private var defaultTemplate = TemplateKind.blank.rawValue
     @AppStorage(SettingsKey.defaultLandscape) private var defaultLandscape = true
@@ -63,13 +63,18 @@ struct SettingsView: View {
                 }
 
                 Section("Drawing") {
-                    Toggle("Finger Drawing", isOn: $fingerDrawing)
-                    HStack {
-                        Label("Palm Rejection", systemImage: "hand.raised.fill")
-                        Spacer()
-                        Text("Always On").foregroundStyle(Theme.mutedInk)
+                    if Platform.isMac {
+                        Text("Draw with the mouse, trackpad or a pen tablet. Two fingers on the trackpad move the page, and a pinch zooms.")
+                            .font(.callout).foregroundStyle(Theme.mutedInk)
+                    } else {
+                        Toggle("Finger Drawing", isOn: $fingerDrawing)
+                        HStack {
+                            Label("Palm Rejection", systemImage: "hand.raised.fill")
+                            Spacer()
+                            Text("Always On").foregroundStyle(Theme.mutedInk)
+                        }
+                        Toggle("Haptic Feedback", isOn: $haptics)
                     }
-                    Toggle("Haptic Feedback", isOn: $haptics)
                     NavigationLink {
                         PenFeelSettingsView()
                     } label: {
@@ -121,7 +126,9 @@ struct SettingsView: View {
                     Link(destination: developerURL) {
                         Label("Tertiary Infotech Academy", systemImage: "globe")
                     }
-                    HStack { Text("Version"); Spacer(); Text(versionString).foregroundStyle(Theme.mutedInk) }
+                    if Platform.isMac { MacUpdateRows() } else {
+                        HStack { Text("Version"); Spacer(); Text(versionString).foregroundStyle(Theme.mutedInk) }
+                    }
                 }
             }
             .preferredColorScheme((AppTheme(rawValue: theme) ?? .light).colorScheme)

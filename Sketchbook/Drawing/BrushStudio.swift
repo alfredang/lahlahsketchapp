@@ -48,11 +48,11 @@ extension BrushSettings {
 enum BrushStudioEngine {
     /// Run the same brush operations on the scratch pad and the live canvas.
     static func paint(_ raw: PKStroke, brush: BrushType, settings s: BrushSettings,
-                      absolute: Bool) -> [PKStroke] {
+                      absolute: Bool, tablet: Bool = false) -> [PKStroke] {
         let seed = StrokeRandom.seed(for: raw.path.first?.location ?? .zero)
         let custom = s.studioActive(for: brush)
         var path = raw
-        if custom || (!brush.drawsDirect && !raw.ink.keepsNativePoints) {
+        if custom || ((tablet || !brush.drawsDirect) && !raw.ink.keepsNativePoints) {
             // Shape the points before restoring the textured ink. The native
             // smoothing/dynamics helpers deliberately skip PencilKit textures.
             let ink = path.ink
@@ -130,11 +130,14 @@ enum BrushStudioEngine {
 extension BrushStudioEngine {
     static func pipeline(brush: BrushType, settings: BrushSettings, tool: PKInkingTool,
                          factor: CGFloat, solid: Bool, erasing: Bool, snap: Bool, autoRound: Bool = false,
-                         guide: DrawingAssist? = nil) -> LiveStrokePipeline? {
+                         guide: DrawingAssist? = nil, tablet: Bool = false) -> LiveStrokePipeline? {
         // Drawing Assist owns the path: no snapping or loop rounding over it.
         let snap = snap && !erasing && guide == nil
         let autoRound = autoRound && guide == nil
-        let direct = solid || (settings.effects(for: brush).isEmpty && factor == 1 && !settings.studioActive(for: brush))
+        // A pen tablet's pressure never reaches PencilKit, so the app draws the
+        // stroke itself (except the inks that only PencilKit can build).
+        let tablet = tablet && !tool.ink.keepsNativePoints
+        let direct = solid || (!tablet && settings.effects(for: brush).isEmpty && factor == 1 && !settings.studioActive(for: brush))
         if direct && !snap && !erasing && !autoRound && guide == nil { return nil }
         let ink = tool.ink
         let base = LiveStrokeBuilder.baseWidth(ink: tool.inkType, toolWidth: tool.width)
@@ -146,7 +149,7 @@ extension BrushStudioEngine {
         }
         func rounded(_ samples: [StrokeSample], _ date: Date, _ loop: ShapeRecognizer.Result) -> LiveStrokeOutput {
             let shape = StrokeProcessing.rebuild(baseStroke(samples, date), along: loop.points)
-            let result = direct ? [shape] : paint(shape, brush: brush, settings: settings, absolute: true)
+            let result = direct ? [shape] : paint(shape, brush: brush, settings: settings, absolute: true, tablet: tablet)
             return LiveStrokeOutput(strokes: result, replacesLine: true, snapped: loop.kind)
         }
         var pipeline = LiveStrokePipeline(hidesInk: erasing || !direct || guide != nil) { samples, now, date, _ in
@@ -163,7 +166,7 @@ extension BrushStudioEngine {
             if snap, samples.count > 2,
                held,
                let (shape, kind) = StrokeProcessing.snap(raw) {
-                let result = direct ? [shape] : paint(shape, brush: brush, settings: settings, absolute: true)
+                let result = direct ? [shape] : paint(shape, brush: brush, settings: settings, absolute: true, tablet: tablet)
                 return LiveStrokeOutput(strokes: result, replacesLine: true, snapped: kind)
             }
             if direct && guide != nil {
@@ -174,7 +177,7 @@ extension BrushStudioEngine {
             }
             // Effects own the entire stroke. Never combine a native live base
             // with a second path whose pressure or timing can diverge.
-            let result = paint(raw, brush: brush, settings: settings, absolute: true)
+            let result = paint(raw, brush: brush, settings: settings, absolute: true, tablet: tablet)
             return LiveStrokeOutput(strokes: result, replacesLine: true, snapped: nil)
         }
         if autoRound && !erasing { pipeline.closeLoop = rounded }

@@ -303,7 +303,7 @@ final class CastSession: ObservableObject {
         sentCount = samples.count
     }
 
-    private static func style(of tool: PKTool) -> (hex: String, alpha: Double, width: Double, eraser: Bool)? {
+    static func style(of tool: PKTool) -> (hex: String, alpha: Double, width: Double, eraser: Bool)? {
         if let ink = tool as? PKInkingTool {
             var a: CGFloat = 1
             ink.color.getRed(nil, green: nil, blue: nil, alpha: &a)

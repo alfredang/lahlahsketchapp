@@ -6,7 +6,15 @@ struct SketchbookApp: App {
     @StateObject private var store = DocumentStore()
 
     init() {
+        if Platform.isMac {
+            MacPen.shared.start()
+            MacUpdater.shared.start()
+        }
+        #if DEBUG && targetEnvironment(macCatalyst)
+        MacMouseTest.runIfRequested()
+        #endif
         #if DEBUG
+        LibraryExport.writeIfRequested()
         BrushContactSheet.writeIfRequested()
         StampContactSheet.writeIfRequested()
         StrokeLabSheet.writeIfRequested()
@@ -21,7 +29,19 @@ struct SketchbookApp: App {
                 .environmentObject(store)
                 .tint(Theme.emberInk)
         }
+        #if targetEnvironment(macCatalyst)
+        .defaultSize(width: 1280, height: 860)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { MacUpdater.shared.check(asked: true); NotificationCenter.default.post(name: .showAbout, object: nil) }
+            }
+        }
+        #endif
     }
+}
+
+extension Notification.Name {
+    static let showAbout = Notification.Name("LahLahShowAbout")
 }
 
 struct MainTabView: View {
@@ -42,6 +62,8 @@ struct MainTabView: View {
                 .tabItem { Label("About", systemImage: "info.circle.fill") }
                 .tag(2)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .showAbout)) { _ in selection = 2 }
+        .onReceive(LinkSession.shared.$present) { if $0 != nil { selection = 0 } }
         .tint(Theme.emberInk)
         .preferredColorScheme((AppTheme(rawValue: theme) ?? .light).colorScheme)
     }

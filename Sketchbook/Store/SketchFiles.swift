@@ -35,7 +35,15 @@ struct SketchFiles: Equatable, Sendable {
     // MARK: - Location
 
     static var local: SketchFiles {
-        SketchFiles(directory: URL.documentsDirectory, isCloud: false)
+        #if targetEnvironment(macCatalyst)
+        // The Mac app is not sandboxed: `documentsDirectory` is the user's own
+        // Documents folder, which is no place for the app's files.
+        let folder = URL.applicationSupportDirectory.appendingPathComponent("LahLah Sketch/Sketches", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return SketchFiles(directory: folder, isCloud: false)
+        #else
+        return SketchFiles(directory: URL.documentsDirectory, isCloud: false)
+        #endif
     }
 
     /// The iCloud folder, or the local one when iCloud is unavailable. The

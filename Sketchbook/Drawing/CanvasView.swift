@@ -14,6 +14,11 @@ final class CanvasHandle: ObservableObject {
         guard let canvas else { return }
         canvas.setZoomScale(canvas.minimumZoomScale / CanvasView.thumbnailScale, animated: true)
     }
+    /// For a mouse and keyboard, which can't pinch.
+    func zoom(by factor: CGFloat) {
+        guard let canvas else { return }
+        canvas.setZoomScale(min(canvas.maximumZoomScale, max(canvas.minimumZoomScale, canvas.zoomScale * factor)), animated: true)
+    }
 }
 
 /// `PKCanvasView` that reports layout passes, so zoom can re-fit when the
@@ -143,7 +148,9 @@ struct CanvasView: UIViewRepresentable {
         capture.requiresExclusiveTouchType = false
         capture.pencilOnly = pencilOnly
         capture.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue),
-                                     NSNumber(value: UITouch.TouchType.direct.rawValue)]
+                                     NSNumber(value: UITouch.TouchType.direct.rawValue),
+                                     // The mouse (always on the Mac).
+                                     NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
         capture.prepareFingerUndo = { [weak coordinator = context.coordinator] in
             guard let coordinator, PenFeelStore.current.touchUndoGestures,
                   PenFeelStore.current.doubleTap == .undo else { return nil }
@@ -227,7 +234,8 @@ struct CanvasView: UIViewRepresentable {
         let touchTypes = pencilOnly
             ? [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
             : [NSNumber(value: UITouch.TouchType.pencil.rawValue),
-               NSNumber(value: UITouch.TouchType.direct.rawValue)]
+               NSNumber(value: UITouch.TouchType.direct.rawValue),
+               NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
         coord.capture?.pencilOnly = pencilOnly
         coord.smudgeRecognizer?.allowedTouchTypes = touchTypes
         coord.smudgeRecognizer?.isEnabled = smudge != nil && !isLocked
@@ -820,6 +828,8 @@ struct CanvasView: UIViewRepresentable {
                     : parent.tool
                 MainActor.assumeIsolated {
                     CastSession.shared.captureChanged(samples: capture.samples, tracking: capture.isTracking,
+                                                      cancelled: capture.wasCancelled, tool: tool)
+                    LinkSession.shared.captureChanged(samples: capture.samples, tracking: capture.isTracking,
                                                       cancelled: capture.wasCancelled, tool: tool)
                 }
             }

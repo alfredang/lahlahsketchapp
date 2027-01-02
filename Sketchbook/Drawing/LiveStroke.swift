@@ -381,6 +381,12 @@ final class StrokeCaptureRecognizer: UIGestureRecognizer {
         func sample(_ t: UITouch) -> StrokeSample {
             let p = t.preciseLocation(in: view)
             let pencil = t.type == .pencil
+            if let pen = MacPen.shared.pressure {
+                // The tablet's driver has its own pressure curve: its full is our full.
+                return StrokeSample(location: CGPoint(x: p.x / zoom, y: p.y / zoom), time: t.timestamp,
+                                    force: max(pen, 0.01) * PenFeel.fullPressureFraction, maximumForce: 1,
+                                    altitude: .pi / 2, azimuth: LiveStrokeBuilder.fingerAzimuth(.pen), isPencil: true)
+            }
             return StrokeSample(location: CGPoint(x: p.x / zoom, y: p.y / zoom), time: t.timestamp,
                                 force: t.force, maximumForce: t.maximumPossibleForce,
                                 altitude: pencil ? t.altitudeAngle : .pi / 2,

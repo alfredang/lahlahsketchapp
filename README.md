@@ -1,15 +1,45 @@
 # LahLah Sketch
 
-A natural drawing studio for **iPad & iPhone** — sketch with pressure-sensitive brushes and Apple Pencil (or finger), work in **multi-page** sketchbooks and layers, trace reference photos, use symmetry and rulers, fill with color, apply filter effects, and bring your art into the real world with **AR**. Everything syncs to your personal **iCloud**.
+A natural drawing studio for **iPad, iPhone & Mac** — sketch with pressure-sensitive brushes and Apple Pencil, a pen tablet, the mouse or a finger, work in **multi-page** sketchbooks and layers, trace reference photos, use symmetry and rulers, fill with color, apply filter effects, and bring your art into the real world with **AR**. Everything syncs to your personal **iCloud**.
 
 ![LahLah Sketch — editor with the iPad side panel](screenshot.png)
 
-[![Platform](https://img.shields.io/badge/platform-iPadOS%20%7C%20iOS%2017%2B-blue.svg)](https://www.apple.com/ipados/)
+[![Platform](https://img.shields.io/badge/platform-iPadOS%20%7C%20iOS%20%7C%20macOS-blue.svg)](https://www.apple.com/ipados/)
 [![Swift](https://img.shields.io/badge/Swift-5-orange.svg)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI-brightgreen.svg)](https://developer.apple.com/xcode/swiftui/)
 [![Drawing](https://img.shields.io/badge/engine-PencilKit-purple.svg)](https://developer.apple.com/documentation/pencilkit)
 [![AR](https://img.shields.io/badge/AR-RealityKit-red.svg)](https://developer.apple.com/augmented-reality/realitykit/)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](#license)
+
+## Download
+
+| | |
+|---|---|
+| 📱 **iPad and iPhone** | [App Store](https://apps.apple.com/app/id6782660312) |
+| 🍎 **Mac** (macOS 14 or later, Apple silicon and Intel) | [Download LahLah-Sketch.dmg](https://github.com/alfredang/LahLahSketch/releases/latest/download/LahLah-Sketch.dmg) |
+| 🪟 **Windows** 10 and 11 | In development. Until it is released, a PC can show your iPad page with the [web viewer](https://alfredang.github.io/sketchbook-cast/) |
+
+Older versions are on the [Releases](https://github.com/alfredang/LahLahSketch/releases) page.
+
+**Mac:** open the `.dmg` and drag **LahLah Sketch** into **Applications**. It is signed and notarized by Apple.
+It keeps itself up to date: it looks for a new version, downloads it and installs it when you restart the app. The version and
+the switch for automatic updates are on the **About** page.
+
+### The Mac app
+
+The Mac app is the iPad app itself, built for the Mac, so it has the same brushes, layers, adjustments and lessons. AR needs the
+iPad's camera and is not on the Mac. A pen tablet draws with pressure. Signed in to the same Apple account, the Mac shows the same
+sketches as your iPad through iCloud.
+
+### Draw on the iPad and the Mac at the same time
+
+1. On the Mac, click the QR button. A QR code appears.
+2. On the iPad or iPhone (version 1.18 or later, coming to the App Store), tap **Connect to a Computer** and scan it.
+3. Both show the same sketch. Draw on either one.
+
+The two devices talk directly to each other, over Bluetooth, or Wi-Fi when both are on the same network. Nothing goes through a
+server, and everything is encrypted with a key that is only in the QR code. Wi-Fi is much faster for big sketches.
+See [docs/LINK-PROTOCOL.md](docs/LINK-PROTOCOL.md).
 
 ## Features
 
@@ -17,7 +47,7 @@ A natural drawing studio for **iPad & iPhone** — sketch with pressure-sensitiv
 |---------|--------------|
 | ✏️ **Brush library** | Search 344 presets by name or set. Classic has 155 brushes and Studio has 189 across 19 sets. Tap Brushes → Grunge for 14 textured brushes including Worn Linen and Screen Press. |
 | 🖋️ **Brush dynamics** | Every brush has its own size range and response to **Apple Pencil pressure** and **stroke speed** (plus jitter, taper and StreamLine), so Studio Pen, Gel Pen, Brush Pen, Technical Pen, Monoline and Fountain Pen each draw a distinct line |
-| 📺 **Cast to Screen** | Scan the QR code on a Mac or PC running Sketchbook Cast and every stroke shows on the big screen as you draw: made for trainers and classrooms. Get the screen app for [Mac](https://github.com/alfredang/sketchbook-cast/releases/latest/download/Sketchbook-Cast-mac.dmg) or [Windows](https://github.com/alfredang/sketchbook-cast/releases/latest/download/Sketchbook-Cast-Setup.exe), or use the [web viewer](https://alfredang.github.io/sketchbook-cast/) |
+| 🔗 **Connect to a Computer** | Scan the QR code in LahLah Sketch on a Mac and draw on both at the same time, over Bluetooth or Wi-Fi. iPads on version 1.17 or earlier can still use Cast to Screen with the [web viewer](https://alfredang.github.io/sketchbook-cast/) |
 | ✍️ **Pressure and Smoothing** | Procreate-style Apple Pencil pressure curve (up to 6 points), Stabilization, Motion Filtering + Expression and Pressure Smoothing; strokes render live, so what you draw is what you keep |
 | 🎛️ **Brush Studio** | Open Brushes → Brush Settings. The iPad layout keeps controls and an independent Drawing Pad side by side. Choose Done to save or Cancel to discard edits. Properties includes reset. About this brush includes named presets and JSON transfer. |
 | 🖌️ **Stroke controls** | Spacing, spacing jitter, lateral and linear jitter, fall off, stabilisation, pressure, tilt, taper, tip, grain, flow, colour and speed. Wet Mix simulates transparency and paint depletion. Materials simulates metallic highlights in 2D. Particle and Solid Colour modes show their applicable controls. |
@@ -87,13 +117,15 @@ Sketchbook/
 │                   StrokeEffects, StampEngine, SmudgeEngine + SmudgeInput, ShapeRecognizer,
 │                   SelectionEngine, SymmetryEngine, FloodFill, FilterEngine, AdjustmentEngine,
 │                   TemplateRenderer, LayerCompositor, ColorSampler
+├── Mac/            Mac Catalyst only: pen tablet pressure, window, updates
 ├── AR/             ARSketchView / ARSketchScreen (RealityKit)
 └── Features/
     ├── Gallery/    Browse, new-sketch sheet, duplicate, delete
     ├── Editor/     EditorView, EditorViewModel (+Selection, +Studio, +Smudge), toolbar panels,
     │               BrushSettingsView, ColorPanel, SelectionOverlay, ReplayView, TextLayerSheet
     ├── Share/      Share menu + exporter (PNG / JPEG / PDF / Instagram)
-    ├── Cast/       Cast to Screen (live stream to the sketchbook-cast viewer)
+    ├── Link/       One sketch on two devices: QR pairing, Bluetooth / Wi-Fi, encryption, merging
+    ├── Cast/       Scan a computer's QR code; Cast to Screen for the sketchbook-cast web viewer
     ├── Settings/   Settings, Pressure and Smoothing (Pen Feel)
     └── About/      About + Feedback tabs (Tertiary Infotech house style)
 ```
@@ -136,6 +168,15 @@ xcodebuild -project Sketchbook.xcodeproj -scheme Sketchbook \
   -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5)' \
   build
 ```
+
+### Mac build
+
+```bash
+scripts/build-mac.sh     # signed and notarized DMG + update files in release/ (needs the signing key)
+```
+
+A GitHub release needs all three files before it is marked latest: `LahLah-Sketch.dmg` (the download), `LahLah-Sketch.zip` and
+`latest-mac.json` (what an installed app updates from).
 
 > iCloud and AR require running on a real device with a signing team. In the Simulator the app
 > automatically falls back to local on-device storage, and AR shows a camera-preview placement.

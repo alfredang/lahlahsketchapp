@@ -28,7 +28,7 @@ final class SketchRecovery: @unchecked Sendable {
     private var pending: [UUID: SketchDocument] = [:]
     private var tickets: [UUID: UUID] = [:]
 
-    init(folder: URL = URL.applicationSupportDirectory.appendingPathComponent("SketchRecovery", isDirectory: true)) {
+    init(folder: URL = Platform.supportFolder("SketchRecovery")) {
         self.folder = folder
     }
 

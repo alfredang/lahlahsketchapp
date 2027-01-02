@@ -2,9 +2,12 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-/// "Cast to Screen": scan the QR code the Mac / PC shows, or type its code.
+/// "Connect to a Computer": scan the QR code the Mac / PC shows. LahLah Sketch there
+/// gets a two-way link (`LinkSession`); the older Sketchbook Cast screen only shows
+/// this device's page and can also be joined by typing its code.
 struct CastConnectView: View {
     @ObservedObject var cast = CastSession.shared
+    @ObservedObject private var link = LinkSession.shared
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
     @State private var error: String?
@@ -16,7 +19,9 @@ struct CastConnectView: View {
 
     var body: some View {
         Form {
-            if cast.isActive, let code = cast.code {
+            if link.isOn {
+                LinkStatusSection()
+            } else if cast.isActive, let code = cast.code {
                 connectedSection(code)
             } else {
                 scanSection
@@ -24,8 +29,9 @@ struct CastConnectView: View {
                 helpSection
             }
         }
-        .navigationTitle("Cast to Screen")
+        .navigationTitle("Connect to a Computer")
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: link.isLinked) { _, linked in if linked { dismiss() } }
     }
 
     private func connectedSection(_ code: String) -> some View {
@@ -58,10 +64,13 @@ struct CastConnectView: View {
             Section {
                 QRScannerView { text in
                     guard !busy else { return }
-                    if let code = CastSession.parseCode(text) {
+                    if let invite = LinkInvite(text) {
+                        error = nil
+                        link.join(invite)
+                    } else if let code = CastSession.parseCode(text) {
                         join(code)
                     } else {
-                        error = "That QR code is not a Sketchbook Cast code."
+                        error = "That QR code is not from LahLah Sketch on a computer."
                     }
                 } onDenied: {
                     cameraAllowed = false
@@ -70,7 +79,7 @@ struct CastConnectView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .listRowInsets(EdgeInsets())
             } header: {
-                Text("Scan the QR code on the screen")
+                Text("Scan the QR code on the computer")
             }
         } else if hasCamera && !cameraAllowed {
             Section {
@@ -111,19 +120,20 @@ struct CastConnectView: View {
                     .accessibilityIdentifier("castError")
             }
         } header: {
-            Text(hasCamera ? "Or type the code" : "Type the code shown on the screen")
+            Text("Or type a Sketchbook Cast code")
         }
     }
 
     private var helpSection: some View {
         Section {
-            Text("On the Mac or PC, open **alfredang.github.io/sketchbook-cast** or the Sketchbook Cast app. It shows a QR code and a 6-character code.")
+            Text("On the Mac or PC, open LahLah Sketch and choose **Connect an iPad**. It shows a QR code. Once connected, both show the same sketch and you can draw on either one.\n\nNo app on the computer? Open **alfredang.github.io/sketchbook-cast** in its browser to show your drawing there.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
     }
 
     private func joinTyped() {
+        if let invite = LinkInvite(typed) { link.join(invite); return }   // a pasted link
         guard let code = CastSession.parseCode(typed) else {
             error = "Codes are 6 letters and numbers."
             return
